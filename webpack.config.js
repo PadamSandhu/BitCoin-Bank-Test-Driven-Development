@@ -1,5 +1,6 @@
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+const UglifyJsPlugin = require('uglifyjs-webpack-plugin');
 
 module.exports = {
   entry: ['whatwg-fetch', './src/index.js'],
@@ -8,6 +9,10 @@ module.exports = {
     filename: 'static/js/bundle.[chunkhash:8].js',
     hashFunction: 'sha256',
     publicPath: '/'
+  },
+  optimization: {
+    concatenateModules: false,
+    minimizer: [new UglifyJsPlugin({ cache: false })]
   },
   module: {
     rules: [
