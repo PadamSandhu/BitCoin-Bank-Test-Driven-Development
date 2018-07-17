@@ -4,7 +4,9 @@ import {
   parseTransactionAmount,
   addCurrency,
   subtractCurrency,
-  formatCurrency
+  formatCurrency,
+  extractBitcoinRate,
+  convertToBitcoin
 } from './currency';
 
 describe('currency utilities', () => {
@@ -70,6 +72,53 @@ describe('currency utilities', () => {
       expect(formatCurrency(20)).toBe('20.00');
       expect(formatCurrency(14250.5)).toBe('14,250.50');
       expect(formatCurrency(NaN)).toBe('0.00');
+    });
+  });
+
+  describe('extractBitcoinRate and convertToBitcoin', () => {
+    it('extracts numeric rate_float or comma-separated rate strings from CoinDesk BPI payloads', () => {
+      expect(
+        extractBitcoinRate({
+          bpi: {
+            CAD: { code: 'CAD', rate: '13,101.5800', rate_float: 13101.58 }
+          }
+        })
+      ).toBe(13101.58);
+
+      expect(
+        extractBitcoinRate({
+          bpi: {
+            CAD: { code: 'CAD', rate: '1,024,500.75' }
+          }
+        })
+      ).toBe(1024500.75);
+
+      expect(
+        extractBitcoinRate(
+          {
+            bpi: {
+              USD: { code: 'USD', rate: '10,329.3075' }
+            }
+          },
+          'CAD'
+        )
+      ).toBe(10329.3075);
+    });
+
+    it('returns null for missing, zero, negative, or malformed BPI payloads', () => {
+      expect(extractBitcoinRate(null)).toBeNull();
+      expect(extractBitcoinRate({})).toBeNull();
+      expect(extractBitcoinRate({ bpi: { CAD: { rate: '0' } } })).toBeNull();
+      expect(extractBitcoinRate({ bpi: { CAD: { rate_float: -100 } } })).toBeNull();
+      expect(extractBitcoinRate({ bpi: { CAD: { rate: 'unavailable' } } })).toBeNull();
+    });
+
+    it('converts fiat balances to satoshi-precision 8-decimal BTC strings', () => {
+      expect(convertToBitcoin(0, 13101.58)).toBe('0.00000000');
+      expect(convertToBitcoin(13101.58, 13101.58)).toBe('1.00000000');
+      expect(convertToBitcoin(14000, 13101.58)).toBe('1.06857341');
+      expect(convertToBitcoin(100, 0)).toBeNull();
+      expect(convertToBitcoin(-50, 13101.58)).toBeNull();
     });
   });
 });

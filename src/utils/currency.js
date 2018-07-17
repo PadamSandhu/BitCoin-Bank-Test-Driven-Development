@@ -1,6 +1,7 @@
 // Scale fiat amounts to integer cents to eliminate IEEE-754 drift across ledger updates.
 const MAX_SAFE_CENTS = Number.MAX_SAFE_INTEGER;
 const DECIMAL_CURRENCY_PATTERN = /^(?:\d+|\d*\.\d{1,2})$/;
+const POSITIVE_RATE_PATTERN = /^\d+(\.\d+)?$/;
 
 export const toCents = (value, allowZero = false) => {
   if (typeof value === 'number') {
@@ -84,4 +85,57 @@ export const formatCurrency = value => {
   const remainder = String(cents % 100).padStart(2, '0');
   const groupedDollars = String(dollars).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${groupedDollars}.${remainder}`;
+};
+
+export const extractBitcoinRate = (payload, currency = 'CAD') => {
+  if (!payload || typeof payload !== 'object') {
+    return null;
+  }
+
+  if (typeof payload.rate === 'number' && Number.isFinite(payload.rate) && payload.rate > 0) {
+    return payload.rate;
+  }
+
+  const bpi = payload.bpi;
+  if (!bpi || typeof bpi !== 'object') {
+    return null;
+  }
+
+  const normalizedCode =
+    typeof currency === 'string' && currency.trim() ? currency.trim().toUpperCase() : 'CAD';
+  const quote = bpi[normalizedCode] || bpi.CAD || bpi.USD;
+  if (!quote || typeof quote !== 'object') {
+    return null;
+  }
+
+  if (typeof quote.rate_float === 'number' && Number.isFinite(quote.rate_float) && quote.rate_float > 0) {
+    return quote.rate_float;
+  }
+
+  if (typeof quote.rate === 'string') {
+    const cleaned = quote.rate.replace(/,/g, '').trim();
+    if (!POSITIVE_RATE_PATTERN.test(cleaned)) {
+      return null;
+    }
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  return null;
+};
+
+export const convertToBitcoin = (balance, rate) => {
+  const balanceCents = toCents(balance, true);
+  if (balanceCents === null || typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+    return null;
+  }
+  if (balanceCents === 0) {
+    return '0.00000000';
+  }
+  const btcAmount = (balanceCents / 100) / rate;
+  if (!Number.isFinite(btcAmount) || btcAmount < 0) {
+    return null;
+  }
+  const satoshis = Math.round(btcAmount * 1e8);
+  return (satoshis / 1e8).toFixed(8);
 };
