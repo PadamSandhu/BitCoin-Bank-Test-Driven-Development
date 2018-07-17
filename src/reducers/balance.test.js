@@ -24,6 +24,14 @@ describe('balanceReducer', () => {
       Cookies.set(BALANCE_COOKIE, '10');
       expect(balanceReducer(45, { type: 'UNRELATED_ACTION' })).toBe(45);
     });
+
+    it('falls back safely to 0 when BALANCE_COOKIE holds corrupted or negative values', () => {
+      Cookies.set(BALANCE_COOKIE, 'NaN');
+      expect(balanceReducer(undefined, {})).toBe(0);
+
+      Cookies.set(BALANCE_COOKIE, '-99.95');
+      expect(balanceReducer(undefined, {})).toBe(0);
+    });
   });
 
   describe('deposits and withdrawals', () => {

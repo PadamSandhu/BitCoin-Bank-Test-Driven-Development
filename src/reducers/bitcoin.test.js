@@ -61,4 +61,17 @@ describe('bitcoinReducer', () => {
       error: 'Service unavailable'
     });
   });
+
+  it('transitions to an error state if FETCH_BITCOIN_SUCCESS carries an unparseable payload', () => {
+    expect(
+      bitcoinReducer(initialBitcoinState, {
+        type: FETCH_BITCOIN_SUCCESS,
+        bitcoin: { bpi: {} }
+      })
+    ).toEqual({
+      ...initialBitcoinState,
+      loading: false,
+      error: 'Invalid exchange rate response payload'
+    });
+  });
 });

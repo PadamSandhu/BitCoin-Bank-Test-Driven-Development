@@ -77,4 +77,29 @@ describe('Loot component', () => {
     loot.find('.btn-retry').simulate('click');
     expect(mockFetchBitcoin).toHaveBeenCalledTimes(2);
   });
+
+  it('parses comma-formatted raw BPI quotes and retains last known BTC value on refresh errors', () => {
+    const loot = shallow(
+      <Loot
+        balance={25000}
+        bitcoin={{
+          ...initialBitcoinState,
+          rate: null,
+          bpi: {
+            CAD: {
+              code: 'CAD',
+              rate: '1,000,000.00'
+            }
+          },
+          error: 'Refresh timed out'
+        }}
+        fetchBitcoin={mockFetchBitcoin}
+      />
+    );
+
+    expect(loot.find('.bitcoin-balance').text()).toBe(
+      'Bitcoin balance: 0.02500000 BTC'
+    );
+    expect(loot.find('.bitcoin-error-text').text()).toContain('Refresh timed out');
+  });
 });

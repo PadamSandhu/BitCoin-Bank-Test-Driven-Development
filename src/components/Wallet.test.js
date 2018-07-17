@@ -88,5 +88,17 @@ describe('Wallet component', () => {
         'Insufficient funds for this withdrawal.'
       );
     });
+
+    it('blocks withdrawals when the amount input is empty or malformed', () => {
+      wallet.find('.input-wallet').simulate('change', {
+        target: { value: 'abc' }
+      });
+      wallet.find('.btn-withdraw').simulate('click');
+
+      expect(mockWithdraw).not.toHaveBeenCalled();
+      expect(wallet.find('.wallet-error').text()).toBe(
+        'Enter a valid positive amount up to two decimal places.'
+      );
+    });
   });
 });
