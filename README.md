@@ -1,26 +1,24 @@
 # LootCheck
 
-A wallet application implemented in React 16 and Redux, developed using TDD with Jest and Enzyme. Amounts are stored in cookies as whole number of cents, to prevent issues with floating point arithmetic. Deposits and withdrawals can be made in any amount, and the current value of the total balance displayed in BTC, to 8 decimal places (1 Satoshi), using the current rate returned by an asynchronous Redux action calling the CoinDesk BPI API.
+This is a simple React 16 + Redux application, written using TDD with Jest and Enzyme 3. All amounts deposited or withdrawn in USD are rounded to whole numbers of cents prior to being dispatched to the `balanceReducer`, or saved via `js-cookie`. Therefore there can be no build-up of rounding errors due to JavaScript's IEEE 754 arithmetic.
 
-## Quick Start
+A Redux thunk is used to obtain the USD to BTC exchange rate from CoinDesk (again mocked out under test), and display the user's balance as a BTC amount to 8 d.p., i.e. down to 1 satoshi.
+
+```text
+┌─────────────────┐     ┌─────────────────┐     ┌───────────────────┐     ┌──────────────┐
+│ Wallet / Loot   │ ══▶ │ Sync & Thunk    │ ══▶ │ Integer-Cent      │ ══▶ │ js-cookie    │
+│ UI (React 16)   │     │ Actions         │     │ Reducers          │     │ Persist      │
+└─────────────────┘     └─────────────────┘     └───────────────────┘     └──────────────┘
+ Wallet.js (USD)         DEPOSIT / WITHDRAW      balanceReducer (cents)    BALANCE_COOKIE
+ Loot.js (8-dec BTC)     fetchBitcoin()          bitcoinReducer (BPI)
+       ▲                                                   │
+       └────────── Root Reducer (currency.js exact) ───────┘
+```
+
+To install dependencies, get test coverage and start the application under `webpack-dev-server`:
 
 ```bash
 npm install
-npm test
-npm run build
+npm run test:coverage
 npm start
 ```
-
-## Scripts
-
-| Script | Command |
-| --- | --- |
-| `npm start` | `webpack-dev-server --mode development --open` |
-| `npm run build` | `webpack --mode production` |
-| `npm test` | `jest` |
-| `npm run test:watch` | `jest --watch` |
-| `npm run test:coverage` | `jest --coverage` |
-
-## License
-
-MIT
